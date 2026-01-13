@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        /* CSS STYLING */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 400px;
+        }
+        h1 { text-align: center; color: #333; }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button.add-btn {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button.add-btn:hover { background-color: #218838; }
+
+        ul { list-style: none; padding: 0; }
+        li {
+            background: #fff;
+            border-bottom: 1px solid #eee;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        li.completed span {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .actions { display: flex; gap: 10px; }
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        /* Checkbox style */
+        input[type="checkbox"] { transform: scale(1.2); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>My Tasks</h1>
+        
+        <form action="{% url 'add_task' %}" method="POST" class="input-group">
+            {% csrf_token %}
+            <input type="text" name="title" placeholder="Add a new task..." required>
+            <button type="submit" class="add-btn">Add</button>
+        </form>
+
+        <ul>
+            {% for task in tasks %}
+            <li id="task-{{ task.id }}" class="{% if task.completed %}completed{% endif %}">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <input type="checkbox" onchange="toggleTask({{ task.id }}, this.checked)" 
+                           {% if task.completed %}checked{% endif %}>
+                    <span>{{ task.title }}</span>
+                </div>
+                
+                <form action="{% url 'delete_task' task.id %}" method="POST" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="delete-btn">X</button>
+                </form>
+            </li>
+            {% empty %}
+            <li style="text-align:center; color:#888;">No tasks yet!</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <script>
+        // JAVASCRIPT FOR ASYNC UPDATE
+        function toggleTask(taskId, isChecked) {
+            fetch(`/update/${taskId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ 'completed': isChecked })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const li = document.getElementById(`task-${taskId}`);
+                if (isChecked) {
+                    li.classList.add('completed');
+                } else {
+                    li.classList.remove('completed');
+                }
+            });
+        }
+
+        // Helper function to get CSRF token for Fetch API
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
